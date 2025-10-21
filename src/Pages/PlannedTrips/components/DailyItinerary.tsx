@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { motion } from 'framer-motion';
+import React, { useState } from "react";
+import { motion } from "framer-motion";
 
 interface Activity {
   id: string;
@@ -30,27 +30,34 @@ const DailyItinerary: React.FC<DailyItineraryProps> = ({
   onUpdate,
   onCostChange,
 }) => {
-  const [selectedDate, setSelectedDate] = useState<string>('');
+  const [selectedDate, setSelectedDate] = useState<string>("");
   const [showAddActivity, setShowAddActivity] = useState(false);
-  const [newActivity, setNewActivity] = useState<Omit<Activity, 'id'>>({
-    time: '',
-    description: '',
-    location: '',
+  const [newActivity, setNewActivity] = useState<Omit<Activity, "id">>({
+    time: "",
+    description: "",
+    location: "",
     cost: 0,
-    notes: '',
+    notes: "",
   });
 
+  // ✅ FIXED generateDateRange
   const generateDateRange = () => {
     const dates: string[] = [];
     const start = new Date(startDate);
     const end = new Date(endDate);
-    for (let date = start; date <= end; date.setDate(date.getDate() + 1)) {
-      dates.push(date.toISOString().split('T')[0]);
+    let current = new Date(start);
+
+    while (current <= end) {
+      dates.push(current.toISOString().split("T")[0]);
+      current.setDate(current.getDate() + 1);
     }
+
     return dates;
   };
 
   const handleAddActivity = () => {
+    if (!selectedDate) return;
+
     const activity: Activity = {
       ...newActivity,
       id: Date.now().toString(),
@@ -75,13 +82,16 @@ const DailyItinerary: React.FC<DailyItineraryProps> = ({
 
     onUpdate(updatedItinerary);
     onCostChange(getTotalCost(updatedItinerary));
+
+    // Reset form
     setShowAddActivity(false);
+    setSelectedDate("");
     setNewActivity({
-      time: '',
-      description: '',
-      location: '',
+      time: "",
+      description: "",
+      location: "",
       cost: 0,
-      notes: '',
+      notes: "",
     });
   };
 
@@ -113,10 +123,10 @@ const DailyItinerary: React.FC<DailyItineraryProps> = ({
     );
   };
 
-  const dateRange = generateDateRange();
+  const dateRange = startDate && endDate ? generateDateRange() : [];
 
   return (
-    <div className="bg-gradient-to-br from-orange-50 via-amber-100 to-orange-50 rounded-2xl p-8 shadow-xl space-y-6 font-poppins transition-all duration-500">
+    <div className="bg-gradient-to-br from-orange-50 via-amber-100 to-orange-50 rounded-2xl p-8 shadow-lg space-y-6 font-poppins transition-all duration-500 border border-amber-200">
       {/* Header */}
       <div className="flex justify-between items-center">
         <h2 className="text-3xl font-bebas text-amber-900">🗓️ Daily Itinerary</h2>
@@ -129,8 +139,8 @@ const DailyItinerary: React.FC<DailyItineraryProps> = ({
         </button>
       </div>
 
-      {/* Info message */}
-      {(!startDate || !endDate) ? (
+      {/* Info Message */}
+      {!startDate || !endDate ? (
         <p className="text-amber-800/80 italic text-sm">
           ⚠️ Please set trip dates to plan your itinerary.
         </p>
@@ -147,9 +157,9 @@ const DailyItinerary: React.FC<DailyItineraryProps> = ({
               >
                 <h3 className="font-bebas text-xl text-amber-800 mb-3 tracking-wide">
                   {new Date(date).toLocaleDateString(undefined, {
-                    weekday: 'long',
-                    month: 'long',
-                    day: 'numeric',
+                    weekday: "long",
+                    month: "long",
+                    day: "numeric",
                   })}
                 </h3>
 
@@ -160,7 +170,7 @@ const DailyItinerary: React.FC<DailyItineraryProps> = ({
                         key={activity.id}
                         initial={{ opacity: 0, y: 15 }}
                         animate={{ opacity: 1, y: 0 }}
-                        className="bg-white/95 border-l-4 border-amber-400 p-4 rounded-lg shadow-inner"
+                        className="bg-gradient-to-r from-orange-50 to-amber-50 border-l-4 border-amber-400 p-4 rounded-lg shadow-inner"
                       >
                         <div className="flex justify-between items-start">
                           <div>
@@ -169,7 +179,9 @@ const DailyItinerary: React.FC<DailyItineraryProps> = ({
                               <span>•</span>
                               <span>{activity.description}</span>
                             </div>
-                            <p className="text-sm text-amber-700">{activity.location}</p>
+                            <p className="text-sm text-amber-700">
+                              📍 {activity.location}
+                            </p>
                             {activity.notes && (
                               <p className="text-sm text-amber-600 mt-1">
                                 📝 {activity.notes}
@@ -232,9 +244,9 @@ const DailyItinerary: React.FC<DailyItineraryProps> = ({
                   {dateRange.map((date) => (
                     <option key={date} value={date}>
                       {new Date(date).toLocaleDateString(undefined, {
-                        weekday: 'long',
-                        month: 'long',
-                        day: 'numeric',
+                        weekday: "long",
+                        month: "long",
+                        day: "numeric",
                       })}
                     </option>
                   ))}
@@ -242,16 +254,19 @@ const DailyItinerary: React.FC<DailyItineraryProps> = ({
               </div>
 
               {/* Time, Description, Location, Cost, Notes */}
-              {['time', 'description', 'location', 'cost', 'notes'].map((field) => (
+              {["time", "description", "location", "cost", "notes"].map((field) => (
                 <div key={field}>
                   <label className="block text-sm font-semibold text-amber-800 mb-1 capitalize">
-                    {field === 'notes' ? 'Notes' : field}
+                    {field === "notes" ? "Notes" : field}
                   </label>
-                  {field === 'notes' ? (
+                  {field === "notes" ? (
                     <textarea
                       value={(newActivity as any)[field]}
                       onChange={(e) =>
-                        setNewActivity((prev) => ({ ...prev, [field]: e.target.value }))
+                        setNewActivity((prev) => ({
+                          ...prev,
+                          [field]: e.target.value,
+                        }))
                       }
                       className="w-full px-4 py-2 bg-white/90 border border-amber-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500 shadow-inner transition-all"
                       rows={3}
@@ -259,23 +274,32 @@ const DailyItinerary: React.FC<DailyItineraryProps> = ({
                     />
                   ) : (
                     <input
-                      type={field === 'cost' ? 'number' : field === 'time' ? 'time' : 'text'}
+                      type={
+                        field === "cost"
+                          ? "number"
+                          : field === "time"
+                          ? "time"
+                          : "text"
+                      }
                       value={(newActivity as any)[field]}
                       onChange={(e) =>
                         setNewActivity((prev) => ({
                           ...prev,
-                          [field]: field === 'cost' ? Number(e.target.value) : e.target.value,
+                          [field]:
+                            field === "cost"
+                              ? Number(e.target.value)
+                              : e.target.value,
                         }))
                       }
                       className="w-full px-4 py-2 bg-white/90 border border-amber-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500 shadow-inner transition-all"
                       placeholder={
-                        field === 'description'
-                          ? 'e.g., Visit Eiffel Tower 🗼'
-                          : field === 'location'
-                          ? 'e.g., Paris, France 🇫🇷'
-                          : ''
+                        field === "description"
+                          ? "e.g., Visit Eiffel Tower 🗼"
+                          : field === "location"
+                          ? "e.g., Paris, France 🇫🇷"
+                          : ""
                       }
-                      min={field === 'cost' ? 0 : undefined}
+                      min={field === "cost" ? 0 : undefined}
                     />
                   )}
                 </div>

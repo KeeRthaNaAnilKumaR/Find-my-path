@@ -17,7 +17,7 @@ import {
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
 } from "firebase/auth";
-import { auth } from "../../Utils/firebase";
+import { auth } from "../Utils/firebase";
 import { toast } from "react-hot-toast";
 
 const FindMyPathAuth = () => {
@@ -40,18 +40,31 @@ const FindMyPathAuth = () => {
     });
   };
 
-  // ✅ Sign In / Sign Up with Email
+  // ✅ Sign In / Sign Up with Email - UPDATED
   const handleSubmit = async (e: React.MouseEvent<HTMLButtonElement>) => {
     e.preventDefault();
+
+    // Basic validation
+    if (!formData.email || !formData.password) {
+      toast.error("Please fill in all required fields");
+      return;
+    }
+
+    if (isSignUp && formData.password !== formData.confirmPassword) {
+      toast.error("Passwords do not match!");
+      return;
+    }
+
+    // Password length check
+    if (formData.password.length < 6) {
+      toast.error("Password must be at least 6 characters");
+      return;
+    }
+
     setLoading(true);
 
     try {
       if (isSignUp) {
-        if (formData.password !== formData.confirmPassword) {
-          toast.error("Passwords do not match!");
-          setLoading(false);
-          return;
-        }
         await createUserWithEmailAndPassword(
           auth,
           formData.email,
@@ -67,23 +80,55 @@ const FindMyPathAuth = () => {
         toast.success("Welcome back, traveler!");
       }
 
-      navigate("/dashboard");
+      navigate("/dashboard"); // ✅ Changed to lowercase
     } catch (error: any) {
-      toast.error(error.message);
+      console.error("Auth error:", error);
+
+      // Better error messages
+      switch (error.code) {
+        case 'auth/invalid-email':
+          toast.error("Invalid email address");
+          break;
+        case 'auth/user-not-found':
+          toast.error("No account found with this email");
+          break;
+        case 'auth/wrong-password':
+          toast.error("Incorrect password");
+          break;
+        case 'auth/email-already-in-use':
+          toast.error("An account with this email already exists");
+          break;
+        case 'auth/weak-password':
+          toast.error("Password should be at least 6 characters");
+          break;
+        case 'auth/network-request-failed':
+          toast.error("Network error. Please check your connection");
+          break;
+        default:
+          toast.error(error.message || "Authentication failed");
+      }
     } finally {
       setLoading(false);
     }
   };
 
-  // ✅ Google Sign In
+  // ✅ Google Sign In - UPDATED
   const handleGoogleAuth = async () => {
     try {
       const provider = new GoogleAuthProvider();
       await signInWithPopup(auth, provider);
       toast.success("Signed in with Google!");
-      navigate("/dashboard");
+      navigate("/dashboard"); // ✅ Changed to lowercase
     } catch (error: any) {
-      toast.error(error.message);
+      console.error("Google auth error:", error);
+
+      if (error.code === 'auth/popup-closed-by-user') {
+        toast.error("Sign in was cancelled");
+      } else if (error.code === 'auth/popup-blocked') {
+        toast.error("Popup was blocked. Please allow popups for this site");
+      } else {
+        toast.error(error.message || "Google sign-in failed");
+      }
     }
   };
 
@@ -176,7 +221,7 @@ const FindMyPathAuth = () => {
                   value={formData.name}
                   onChange={handleInputChange}
                   placeholder="Enter your full name"
-                  className="w-full pl-12 pr-4 py-4 border-2 border-stone-200 rounded-2xl"
+                  className="w-full pl-12 pr-4 py-4 border-2 border-stone-200 rounded-2xl focus:outline-none focus:border-amber-400 transition-colors"
                   required={isSignUp}
                 />
               </div>
@@ -199,7 +244,7 @@ const FindMyPathAuth = () => {
                 value={formData.email}
                 onChange={handleInputChange}
                 placeholder="Enter your email"
-                className="w-full pl-12 pr-4 py-4 border-2 border-stone-200 rounded-2xl"
+                className="w-full pl-12 pr-4 py-4 border-2 border-stone-200 rounded-2xl focus:outline-none focus:border-amber-400 transition-colors"
                 required
               />
             </div>
@@ -222,16 +267,16 @@ const FindMyPathAuth = () => {
                 onChange={handleInputChange}
                 placeholder={
                   isSignUp
-                    ? "Create a strong password"
+                    ? "Create a strong password (min. 6 characters)"
                     : "Enter your password"
                 }
-                className="w-full pl-12 pr-12 py-4 border-2 border-stone-200 rounded-2xl"
+                className="w-full pl-12 pr-12 py-4 border-2 border-stone-200 rounded-2xl focus:outline-none focus:border-amber-400 transition-colors"
                 required
               />
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-4 top-1/2 transform -translate-y-1/2"
+                className="absolute right-4 top-1/2 transform -translate-y-1/2 text-stone-400 hover:text-stone-600"
               >
                 {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
               </button>
@@ -255,7 +300,7 @@ const FindMyPathAuth = () => {
                   value={formData.confirmPassword}
                   onChange={handleInputChange}
                   placeholder="Confirm your password"
-                  className="w-full pl-12 pr-4 py-4 border-2 border-stone-200 rounded-2xl"
+                  className="w-full pl-12 pr-4 py-4 border-2 border-stone-200 rounded-2xl focus:outline-none focus:border-amber-400 transition-colors"
                   required={isSignUp}
                 />
               </div>
@@ -266,7 +311,7 @@ const FindMyPathAuth = () => {
           <button
             onClick={handleSubmit}
             disabled={loading}
-            className="w-full bg-gradient-to-r from-amber-500 to-orange-500 text-white font-bold py-4 px-6 rounded-2xl"
+            className="w-full bg-gradient-to-r from-amber-500 to-orange-500 text-white font-bold py-4 px-6 rounded-2xl hover:shadow-lg transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {loading ? (
               <div className="flex items-center justify-center">
@@ -283,7 +328,7 @@ const FindMyPathAuth = () => {
           {/* Google Button */}
           <button
             onClick={handleGoogleAuth}
-            className="w-full mt-4 bg-white border-2 border-stone-300 text-stone-700 font-semibold py-3 px-6 rounded-2xl flex items-center justify-center gap-2 hover:bg-stone-50"
+            className="w-full mt-4 bg-white border-2 border-stone-300 text-stone-700 font-semibold py-3 px-6 rounded-2xl flex items-center justify-center gap-2 hover:bg-stone-50 hover:border-stone-400 transition-all duration-300"
           >
             <img
               src="https://www.svgrepo.com/show/475656/google-color.svg"

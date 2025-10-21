@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { auth } from '../../Utils/firebase';
+import { auth } from '../Utils/firebase';
 import { signOut } from 'firebase/auth';
 import { motion } from 'framer-motion';
 import toast from 'react-hot-toast';

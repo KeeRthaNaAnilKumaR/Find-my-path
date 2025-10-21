@@ -1,30 +1,31 @@
-import { BrowserRouter as Router, Routes, Route, useLocation } from "react-router-dom";
-import Login from "./Pages/Login";
+import { BrowserRouter as Router, Routes, Route, useLocation, Navigate } from "react-router-dom";
 import Landing from "./Pages/Landing";
-import { Toaster } from "react-hot-toast";
-import Signup from "./Pages/Signup/Signup";
-import Dashboard from "./Pages/Dashboard/Dashboard";
-import SearchResults from "./Pages/Dashboard/SearchResults";
-import DestinationDetails from "./Pages/Dashboard/DestinationDetails";
+import Login from "./Auth/Login";
+import Signup from "./Auth/Signup";
+import Signout from "./Auth/SignOut";
+import Dashboard from "./Pages/Dashboard/UserDashboard/Dashboard";
+import SearchResults from "./Pages/Dashboard/UserDashboard/SearchResults";
+import DestinationDetails from "./Pages/Dashboard/UserDashboard/DestinationDetails";
 import PlannedTrips from "./Pages/PlannedTrips";
 import Profile from "./Pages/Profile";
 import Bookings from "./Pages/Bookings";
-import Signout from "./Pages/Signout";
+import AdminDashboard from "./Pages/Dashboard/Admin/AdminDasboard"; // ADD THIS IMPORT
 import TabBar from "./Components/TabBar";
-import AuthProvider from "./contexts/AuthContext";
+import AuthProvider from "./Auth/AuthContext";
+import ProtectedRoute from "./Components/ProtectedRoute"; // ADD THIS IMPORT
 import { AnimatePresence, motion } from "framer-motion";
+import { Toaster } from "react-hot-toast";
 
 const AppContent = () => {
   const location = useLocation();
   const path = location.pathname;
 
-  const excludedPaths = ["/login", "/signup", "/"];
+  // TabBar logic
   const mainAppPaths = ["/dashboard", "/planned-trips", "/profile", "/bookings"];
-  const showTabBar = mainAppPaths.includes(path) && !excludedPaths.includes(path);
+  const showTabBar = mainAppPaths.some(p => path.startsWith(p));
 
   return (
     <>
-      {/* Animate route transitions for smoothness */}
       <AnimatePresence mode="wait">
         <motion.div
           key={location.pathname}
@@ -34,24 +35,81 @@ const AppContent = () => {
           transition={{ duration: 0.25 }}
         >
           <Routes location={location}>
-            <Route path="/login" element={<Login />} />
+            {/* Public Routes */}
             <Route path="/" element={<Landing />} />
+            <Route path="/login" element={<Login />} />
             <Route path="/signup" element={<Signup />} />
             <Route path="/signout" element={<Signout />} />
-            <Route path="/dashboard" element={<Dashboard />} />
-            <Route path="/search-results" element={<SearchResults />} />
-            <Route path="/destination/:id" element={<DestinationDetails />} />
-            <Route path="/planned-trips" element={<PlannedTrips />} />
-            <Route path="/profile" element={<Profile />} />
-            <Route path="/bookings" element={<Bookings />} />
+            
+            {/* Protected User Routes */}
+            <Route 
+              path="/dashboard" 
+              element={
+                <ProtectedRoute>
+                  <Dashboard />
+                </ProtectedRoute>
+              } 
+            />
+            <Route 
+              path="/search-results" 
+              element={
+                <ProtectedRoute>
+                  <SearchResults />
+                </ProtectedRoute>
+              } 
+            />
+            <Route 
+              path="/destination/:id" 
+              element={
+                <ProtectedRoute>
+                  <DestinationDetails />
+                </ProtectedRoute>
+              } 
+            />
+            <Route 
+              path="/planned-trips" 
+              element={
+                <ProtectedRoute>
+                  <PlannedTrips />
+                </ProtectedRoute>
+              } 
+            />
+            <Route 
+              path="/profile" 
+              element={
+                <ProtectedRoute>
+                  <Profile />
+                </ProtectedRoute>
+              } 
+            />
+            <Route 
+              path="/bookings" 
+              element={
+                <ProtectedRoute>
+                  <Bookings />
+                </ProtectedRoute>
+              } 
+            />
+            
+            {/* Protected Admin Route */}
+            <Route 
+              path="/admin" 
+              element={
+                <ProtectedRoute requireAdmin={true}>
+                  <AdminDashboard />
+                </ProtectedRoute>
+              } 
+            />
+            
+            {/* Fallback Route */}
+            <Route path="*" element={<Navigate to="/dashboard" />} />
           </Routes>
         </motion.div>
       </AnimatePresence>
 
-      {/* Tab bar always ready (no reload lag) */}
+      {/* App.tsx controls TabBar */}
       {showTabBar && <TabBar />}
 
-      {/* Toast notifications */}
       <Toaster
         position="top-right"
         toastOptions={{
@@ -85,4 +143,3 @@ const App = () => (
 );
 
 export default App;
-  

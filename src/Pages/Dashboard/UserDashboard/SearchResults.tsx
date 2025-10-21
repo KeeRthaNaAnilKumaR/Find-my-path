@@ -1,8 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { GeminiDestination } from '../../Utils/Gemini';
+import { GeminiDestination } from '../../../Utils/Gemini';
 import DestinationCard from './DestinationCard';
 import { motion } from 'framer-motion';
+
+// CORRECT IMPORT PATH for AuthContext in Auth folder:
+import { useAuth } from '../../../Auth/AuthContext';
+import { signOut } from 'firebase/auth';
+import { auth } from "../../../Utils/firebase";
+import { LogOut, Settings, Compass } from 'lucide-react';
 
 interface Destination {
   name: string;
@@ -29,6 +35,25 @@ const SearchResults: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const { location: searchLocation } = location.state as LocationState;
+  const { user, isAdmin } = useAuth();
+
+  // Navigation functions
+  const handleLogout = async () => {
+    try {
+      await signOut(auth);
+      navigate('/');
+    } catch (error) {
+      console.error('Logout error:', error);
+    }
+  };
+
+  const handleAdminAccess = () => {
+    navigate('/admin');
+  };
+
+  const handleBackToDashboard = () => {
+    navigate('/dashboard');
+  };
 
   const [destinations, setDestinations] = useState<Destination[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
@@ -92,6 +117,51 @@ const SearchResults: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-orange-50 via-amber-100 to-orange-50 font-poppins">
+      {/* Navigation Header */}
+      <div className="bg-white/80 backdrop-blur-sm border-b border-orange-200">
+        <div className="container mx-auto px-6 py-4">
+          <div className="flex justify-between items-center">
+            <div className="flex items-center gap-4">
+              <button
+                onClick={handleBackToDashboard}
+                className="flex items-center gap-2 text-amber-800 hover:text-orange-700 font-semibold"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                </svg>
+                Back to Dashboard
+              </button>
+              <div className="flex items-center gap-2">
+                <Compass className="text-amber-600" size={20} />
+                <span className="text-sm text-orange-600">
+                  {user?.displayName || user?.email?.split('@')[0] || 'Traveler'}
+                </span>
+              </div>
+            </div>
+            
+            <div className="flex items-center gap-3">
+              {isAdmin && (
+                <button
+                  onClick={handleAdminAccess}
+                  className="flex items-center gap-2 bg-amber-500 hover:bg-amber-600 text-white px-3 py-2 rounded-lg font-semibold transition-colors text-sm"
+                >
+                  <Settings size={16} />
+                  Admin
+                </button>
+              )}
+              <button
+                onClick={handleLogout}
+                className="flex items-center gap-2 bg-red-500 hover:bg-red-600 text-white px-3 py-2 rounded-lg font-semibold transition-colors text-sm"
+              >
+                <LogOut size={16} />
+                Logout
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Main Content */}
       <div className="container mx-auto px-6 py-10">
         {/* Header */}
         <motion.div
@@ -100,20 +170,8 @@ const SearchResults: React.FC = () => {
           transition={{ duration: 0.5 }}
           className="mb-8"
         >
-          <div className="flex items-center mb-4">
-            <button
-              onClick={() => navigate('/dashboard')}
-              className="mr-4 text-amber-800 hover:text-orange-700 transition-colors"
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none"
-                viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-                  d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-              </svg>
-            </button>
-            <h1 className="text-4xl font-bebas text-amber-900 tracking-wide">Search Results</h1>
-          </div>
-          <p className="text-xl text-amber-800">
+          <h1 className="text-4xl font-bebas text-amber-900 tracking-wide">Search Results</h1>
+          <p className="text-xl text-amber-800 mt-2">
             Tourist spots in <span className="font-semibold text-orange-700">{searchLocation}</span>
           </p>
         </motion.div>

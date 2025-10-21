@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { getDestinationImage } from "../../Utils/ImageService";
+import { getDestinationImage } from "../../../Utils/ImageService";
 import { useNavigate } from "react-router-dom";
 
 interface Destination {

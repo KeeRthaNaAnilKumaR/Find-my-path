@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { createUserWithEmailAndPassword, updateProfile } from "firebase/auth";
-import { auth } from "../../Utils/firebase";
+import { auth } from "../Utils/firebase";
 import { toast } from "react-hot-toast";
 import { useNavigate } from "react-router-dom";
 
